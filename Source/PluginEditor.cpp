@@ -237,10 +237,10 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
         g.setFont(8.0f);
         g.setColour(juce::Colour(130, 155, 165));
 
-        g.drawText("-60", meterX - 2.0f, y + 32.0f, 35.0f, 11.0f);
-        g.drawText("-40", meterX + 98.0f, y + 32.0f, 35.0f, 11.0f);
-        g.drawText("-20", meterX + 198.0f, y + 32.0f, 35.0f, 11.0f);
-        g.drawText("0", meterX + 310.0f, y + 32.0f, 20.0f, 11.0f);
+        g.drawText("-60", juce::Rectangle<int>((int)meterX - 2, (int)y + 32, 35, 11), juce::Justification::centredLeft);
+        g.drawText("-40", juce::Rectangle<int>((int)meterX + 98, (int)y + 32, 35, 11), juce::Justification::centredLeft);
+        g.drawText("-20", juce::Rectangle<int>((int)meterX + 198, (int)y + 32, 35, 11), juce::Justification::centredLeft);
+        g.drawText("0", juce::Rectangle<int>((int)meterX + 310, (int)y + 32, 20, 11), juce::Justification::centredLeft);
     };
 
     drawMeter(145.0f, leftDisplayLevel, "LEFT");
