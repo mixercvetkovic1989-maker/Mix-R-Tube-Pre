@@ -69,6 +69,15 @@ MixRTubePreAudioProcessorEditor::MixRTubePreAudioProcessorEditor(
 }
 
 void MixRTubePreAudioProcessorEditor::setupSlider(
+MixRTubePreAudioProcessorEditor::~MixRTubePreAudioProcessorEditor()
+{
+    inputSlider.setLookAndFeel(nullptr);
+    driveSlider.setLookAndFeel(nullptr);
+    lowCutSlider.setLookAndFeel(nullptr);
+    airSlider.setLookAndFeel(nullptr);
+    outputSlider.setLookAndFeel(nullptr);
+    mixSlider.setLookAndFeel(nullptr);
+}
     juce::Slider& slider,
     juce::Label& label,
     const juce::String& name)
