@@ -1,0 +1,28 @@
+
+name: Build Mix-R Tube Pre
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure project
+        run: cmake -B build -S . -A x64
+
+      - name: Build VST3
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mix-R-Tube-Pre-VST3
+          path: build/**/Release/VST3/**/*.vst3
+          if-no-files-found: error
