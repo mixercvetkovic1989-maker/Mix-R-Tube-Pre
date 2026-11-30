@@ -57,7 +57,8 @@ private:
     std::unique_ptr<ComboAttachment> characterAttachment;
     std::unique_ptr<ButtonAttachment> powerAttachment;
 
-    float inputLevel = 0.0f;
+    float leftDisplayLevel = 0.0f;
+    float rightDisplayLevel = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (
         MixRTubePreAudioProcessorEditor)
