@@ -173,7 +173,7 @@ public:
     explicit MixRTubePreAudioProcessorEditor(
         MixRTubePreAudioProcessor&);
 
-    ~MixRTubePreAudioProcessorEditor() override = default;
+    ~MixRTubePreAudioProcessorEditor() override;
 
     void paint(juce::Graphics&) override;
     void resized() override;
