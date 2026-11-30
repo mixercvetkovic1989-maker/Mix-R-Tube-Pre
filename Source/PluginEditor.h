@@ -207,7 +207,7 @@ private:
     juce::ComboBox characterBox;
     juce::Label characterLabel;
 
-    juce::ToggleButton powerButton { "POWER" };
+    juce::TextButton powerButton { "POWER" };
 
     using SliderAttachment =
         juce::AudioProcessorValueTreeState::SliderAttachment;
