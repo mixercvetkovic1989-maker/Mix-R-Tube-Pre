@@ -61,6 +61,9 @@ void MixRTubePreAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     lowCutRight.prepare (spec);
     airLeft.prepare (spec);
     airRight.prepare (spec);
+
+    leftLevel.store (0.0f);
+    rightLevel.store (0.0f);
 }
 
 void MixRTubePreAudioProcessor::releaseResources() {}
@@ -78,8 +81,19 @@ void MixRTubePreAudioProcessor::processBlock (
     juce::ScopedNoDenormals noDenormals;
     juce::ignoreUnused (midiMessages);
 
+    const int numSamples = buffer.getNumSamples();
+    const int numChannels = buffer.getNumChannels();
+
     if (parameters.getRawParameterValue("POWER")->load() < 0.5f)
+    {
+        if (numChannels > 0)
+            leftLevel.store (buffer.getRMSLevel (0, 0, numSamples));
+
+        if (numChannels > 1)
+            rightLevel.store (buffer.getRMSLevel (1, 0, numSamples));
+
         return;
+    }
 
     const float input = juce::Decibels::decibelsToGain(
         parameters.getRawParameterValue("INPUT")->load());
@@ -87,10 +101,12 @@ void MixRTubePreAudioProcessor::processBlock (
     const float drive = parameters.getRawParameterValue("DRIVE")->load() / 100.0f;
     const float lowCut = parameters.getRawParameterValue("LOWCUT")->load();
     const float air = parameters.getRawParameterValue("AIR")->load();
+
     const float output = juce::Decibels::decibelsToGain(
         parameters.getRawParameterValue("OUTPUT")->load());
 
     const float mix = parameters.getRawParameterValue("MIX")->load() / 100.0f;
+
     const int character = static_cast<int>(
         parameters.getRawParameterValue("CHARACTER")->load());
 
@@ -109,20 +125,23 @@ void MixRTubePreAudioProcessor::processBlock (
     airLeft.coefficients = airCoefficients;
     airRight.coefficients = airCoefficients;
 
-    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+    for (int channel = 0; channel < numChannels; ++channel)
     {
         auto* samples = buffer.getWritePointer(channel);
+
         auto& lowFilter = channel == 0 ? lowCutLeft : lowCutRight;
         auto& airFilter = channel == 0 ? airLeft : airRight;
 
-        for (int i = 0; i < buffer.getNumSamples(); ++i)
+        for (int i = 0; i < numSamples; ++i)
         {
             const float dry = samples[i];
 
             float processed = dry * input;
             processed = lowFilter.processSample (processed);
 
-            const float driveAmount = 1.0f + drive * (character == 0 ? 8.0f : 14.0f);
+            const float driveAmount =
+                1.0f + drive * (character == 0 ? 8.0f : 14.0f);
+
             processed = std::tanh (processed * driveAmount);
 
             processed = airFilter.processSample (processed);
@@ -131,6 +150,13 @@ void MixRTubePreAudioProcessor::processBlock (
             samples[i] = dry * (1.0f - mix) + processed * mix;
         }
     }
+
+    // Measure the real stereo output signal for the VU meters and tube lights.
+    if (numChannels > 0)
+        leftLevel.store (buffer.getRMSLevel (0, 0, numSamples));
+
+    if (numChannels > 1)
+        rightLevel.store (buffer.getRMSLevel (1, 0, numSamples));
 }
 
 juce::AudioProcessorEditor* MixRTubePreAudioProcessor::createEditor()
@@ -153,6 +179,7 @@ double MixRTubePreAudioProcessor::getTailLengthSeconds() const { return 0.0; }
 
 int MixRTubePreAudioProcessor::getNumPrograms() { return 1; }
 int MixRTubePreAudioProcessor::getCurrentProgram() { return 0; }
+
 void MixRTubePreAudioProcessor::setCurrentProgram (int index)
 {
     juce::ignoreUnused (index);
