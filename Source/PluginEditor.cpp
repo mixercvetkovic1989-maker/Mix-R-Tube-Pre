@@ -75,7 +75,7 @@ void MixRTubePreAudioProcessorEditor::setupSlider(
 {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-
+    slider.setLookAndFeel(&metalLookAndFeel);
     slider.setColour(
         juce::Slider::rotarySliderFillColourId,
         juce::Colour(30, 210, 220));
