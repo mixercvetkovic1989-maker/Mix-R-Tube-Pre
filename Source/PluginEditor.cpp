@@ -130,7 +130,7 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
         juce::Justification::centredLeft);
 
     g.setColour(juce::Colour(155, 180, 190));
-    g.setFont(juce::Font(11.0f));
+    g.setFont(11.0f);
     g.drawText(
         "UNIVERSAL TUBE PREAMP SIMULATOR",
         33, 63, 400, 20,
@@ -157,27 +157,54 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
     g.setGradientFill(screenGradient);
     g.fillRoundedRectangle(screen, 5.0f);
 
-    // VU meter
-    g.setColour(juce::Colour(70, 95, 105));
-    g.drawRoundedRectangle(
-        65.0f, 125.0f, 340.0f, 35.0f, 4.0f, 1.0f);
+    // Stereo VU meters
+    const float meterX = 65.0f;
+    const float meterWidth = 340.0f;
+    const float meterHeight = 25.0f;
 
-    g.setColour(juce::Colour(25, 210, 195));
-    g.fillRoundedRectangle(
-        68.0f, 128.0f,
-        334.0f * inputLevel, 29.0f, 3.0f);
+    auto drawMeter = [&] (float y, float level, const juce::String& name)
+    {
+        g.setColour(juce::Colour(70, 95, 105));
+        g.drawRoundedRectangle(
+            meterX, y, meterWidth, meterHeight, 4.0f, 1.0f);
 
-    g.setColour(juce::Colour(170, 195, 200));
-    g.setFont(11.0f);
-    g.drawText(
-        "SIGNAL / VU",
-        68, 166, 160, 18,
-        juce::Justification::left);
+        const float fillWidth = meterWidth * juce::jlimit(0.0f, 1.0f, level);
+
+        juce::ColourGradient meterGradient(
+            juce::Colour(20, 190, 165),
+            meterX, y,
+            juce::Colour(255, 175, 65),
+            meterX + meterWidth, y,
+            false);
+
+        g.setGradientFill(meterGradient);
+
+        if (fillWidth > 0.0f)
+            g.fillRoundedRectangle(
+                meterX + 2.0f, y + 2.0f,
+                juce::jmax(0.0f, fillWidth - 4.0f),
+                meterHeight - 4.0f, 3.0f);
+
+        g.setColour(juce::Colour(170, 195, 200));
+        g.setFont(10.0f);
+        g.drawText(
+            name, meterX, y - 15.0f, 80.0f, 13.0f,
+            juce::Justification::left);
+    };
+
+    drawMeter(145.0f, leftDisplayLevel, "LEFT");
+    drawMeter(205.0f, rightDisplayLevel, "RIGHT");
 
     // Tube windows
+    const float tubeLevels[] = {
+        leftDisplayLevel,
+        rightDisplayLevel
+    };
+
     for (int i = 0; i < 2; ++i)
     {
-        float x = 475.0f + i * 175.0f;
+        const float x = 475.0f + i * 175.0f;
+        const float level = tubeLevels[i];
 
         g.setColour(juce::Colour(85, 115, 130));
         g.fillRoundedRectangle(
@@ -187,18 +214,27 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
         g.fillRoundedRectangle(
             x + 5.0f, 125.0f, 115.0f, 135.0f, 8.0f);
 
+        const float glow = juce::jmap(
+            juce::jlimit(0.0f, 1.0f, level),
+            0.0f, 1.0f, 0.08f, 0.85f);
+
         g.setColour(
-            juce::Colour(255, 145, 45).withAlpha(
-                0.12f + 0.12f * std::sin(inputLevel * 3.14f)));
+            juce::Colour(255, 145, 45).withAlpha(glow));
 
         g.fillEllipse(
             x + 27.0f, 137.0f, 70.0f, 105.0f);
 
-        g.setColour(juce::Colour(255, 190, 95));
+        g.setColour(
+            juce::Colour(255, 190, 95).withAlpha(
+                0.35f + glow * 0.65f));
+
         g.drawEllipse(
             x + 27.0f, 137.0f, 70.0f, 105.0f, 2.0f);
 
-        g.setColour(juce::Colour(255, 215, 155));
+        g.setColour(
+            juce::Colour(255, 215, 155).withAlpha(
+                0.35f + glow * 0.65f));
+
         g.drawLine(
             x + 62.0f, 150.0f,
             x + 62.0f, 225.0f, 1.5f);
@@ -206,12 +242,14 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
 
     // Glass reflection
     g.setColour(juce::Colours::white.withAlpha(0.045f));
+
     juce::Path reflection;
     reflection.startNewSubPath(40.0f, 110.0f);
     reflection.lineTo(350.0f, 110.0f);
     reflection.lineTo(240.0f, 170.0f);
     reflection.lineTo(40.0f, 170.0f);
     reflection.closeSubPath();
+
     g.fillPath(reflection);
 
     // Lower panel separator
@@ -256,8 +294,25 @@ void MixRTubePreAudioProcessorEditor::resized()
 
 void MixRTubePreAudioProcessorEditor::timerCallback()
 {
-    inputLevel = 0.35f + 0.25f * std::sin(
-        juce::Time::getMillisecondCounterHiRes() * 0.002);
+    // Read actual stereo signal levels from the audio processor.
+    const float leftTarget = audioProcessor.leftLevel.load();
+    const float rightTarget = audioProcessor.rightLevel.load();
+
+    // Convert RMS signal into a useful visual meter range.
+    const float leftVisual = juce::jlimit(
+        0.0f, 1.0f, leftTarget * 3.5f);
+
+    const float rightVisual = juce::jlimit(
+        0.0f, 1.0f, rightTarget * 3.5f);
+
+    // Smooth attack and release for natural movement.
+    const float smoothing = 0.35f;
+
+    leftDisplayLevel +=
+        (leftVisual - leftDisplayLevel) * smoothing;
+
+    rightDisplayLevel +=
+        (rightVisual - rightDisplayLevel) * smoothing;
 
     repaint();
 }
