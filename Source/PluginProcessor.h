@@ -34,6 +34,10 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
 
+    // Stereo signal levels for VU meters and tube animation
+    std::atomic<float> leftLevel { 0.0f };
+    std::atomic<float> rightLevel { 0.0f };
+
 private:
     juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
