@@ -102,6 +102,7 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
 {
     auto bounds = getLocalBounds().toFloat();
 
+    // Background
     juce::ColourGradient background(
         juce::Colour(13, 23, 35),
         0.0f, 0.0f,
@@ -112,14 +113,12 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
     g.setGradientFill(background);
     g.fillAll();
 
-    // Outer metal chassis
+    // Metal chassis
     g.setColour(juce::Colour(105, 125, 140));
-    g.drawRoundedRectangle(
-        bounds.reduced(8.0f), 12.0f, 2.0f);
+    g.drawRoundedRectangle(bounds.reduced(8.0f), 12.0f, 2.0f);
 
     g.setColour(juce::Colour(25, 42, 55));
-    g.fillRoundedRectangle(
-        bounds.reduced(14.0f), 9.0f);
+    g.fillRoundedRectangle(bounds.reduced(14.0f), 9.0f);
 
     // Header
     g.setColour(juce::Colour(100, 235, 235));
@@ -164,32 +163,84 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
 
     auto drawMeter = [&] (float y, float level, const juce::String& name)
     {
-        g.setColour(juce::Colour(70, 95, 105));
-        g.drawRoundedRectangle(
-            meterX, y, meterWidth, meterHeight, 4.0f, 1.0f);
+        level = juce::jlimit(0.0f, 1.0f, level);
 
-        const float fillWidth = meterWidth * juce::jlimit(0.0f, 1.0f, level);
-
-        juce::ColourGradient meterGradient(
-            juce::Colour(20, 190, 165),
-            meterX, y,
-            juce::Colour(255, 175, 65),
-            meterX + meterWidth, y,
-            false);
-
-        g.setGradientFill(meterGradient);
-
-        if (fillWidth > 0.0f)
-            g.fillRoundedRectangle(
-                meterX + 2.0f, y + 2.0f,
-                juce::jmax(0.0f, fillWidth - 4.0f),
-                meterHeight - 4.0f, 3.0f);
-
-        g.setColour(juce::Colour(170, 195, 200));
-        g.setFont(10.0f);
+        // Meter label
+        g.setColour(juce::Colour(175, 205, 210));
+        g.setFont(juce::Font(10.0f, juce::Font::bold));
         g.drawText(
-            name, meterX, y - 15.0f, 80.0f, 13.0f,
+            name, meterX, y - 17.0f, 80.0f, 13.0f,
             juce::Justification::left);
+
+        // Meter background
+        juce::Rectangle<float> meter(
+            meterX, y, meterWidth, meterHeight);
+
+        g.setColour(juce::Colour(2, 9, 15));
+        g.fillRoundedRectangle(meter, 4.0f);
+
+        g.setColour(juce::Colour(75, 105, 115));
+        g.drawRoundedRectangle(meter, 4.0f, 1.2f);
+
+        // Meter segments
+        const int segmentCount = 30;
+        const float gap = 2.0f;
+        const float segmentWidth =
+            (meterWidth - 8.0f - (segmentCount - 1) * gap)
+            / segmentCount;
+
+        const int activeSegments =
+            juce::roundToInt(level * segmentCount);
+
+        for (int i = 0; i < segmentCount; ++i)
+        {
+            const float x =
+                meterX + 4.0f + i * (segmentWidth + gap);
+
+            juce::Colour segmentColour;
+
+            if (i < 21)
+                segmentColour = juce::Colour(35, 205, 150);
+            else if (i < 26)
+                segmentColour = juce::Colour(245, 190, 65);
+            else
+                segmentColour = juce::Colour(245, 85, 65);
+
+            if (i < activeSegments)
+            {
+                g.setColour(segmentColour);
+            }
+            else
+            {
+                g.setColour(segmentColour.withAlpha(0.13f));
+            }
+
+            g.fillRoundedRectangle(
+                x, y + 4.0f,
+                segmentWidth, meterHeight - 8.0f,
+                1.5f);
+        }
+
+        // Scale marks
+        g.setColour(juce::Colour(135, 165, 175));
+        for (int i = 0; i <= 10; ++i)
+        {
+            const float x = meterX + i * (meterWidth / 10.0f);
+
+            g.drawLine(
+                x, y + meterHeight + 3.0f,
+                x, y + meterHeight + 7.0f,
+                0.8f);
+        }
+
+        // Scale labels
+        g.setFont(8.0f);
+        g.setColour(juce::Colour(130, 155, 165));
+
+        g.drawText("-60", meterX - 2.0f, y + 32.0f, 35.0f, 11.0f);
+        g.drawText("-40", meterX + 98.0f, y + 32.0f, 35.0f, 11.0f);
+        g.drawText("-20", meterX + 198.0f, y + 32.0f, 35.0f, 11.0f);
+        g.drawText("0", meterX + 310.0f, y + 32.0f, 20.0f, 11.0f);
     };
 
     drawMeter(145.0f, leftDisplayLevel, "LEFT");
@@ -204,44 +255,96 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
     for (int i = 0; i < 2; ++i)
     {
         const float x = 475.0f + i * 175.0f;
-        const float level = tubeLevels[i];
+        const float level =
+            juce::jlimit(0.0f, 1.0f, tubeLevels[i]);
 
-        g.setColour(juce::Colour(85, 115, 130));
+        // Metal housing
+        g.setColour(juce::Colour(100, 125, 140));
         g.fillRoundedRectangle(
             x, 120.0f, 125.0f, 145.0f, 10.0f);
 
-        g.setColour(juce::Colour(8, 13, 20));
+        g.setColour(juce::Colour(175, 195, 200));
+        g.drawRoundedRectangle(
+            x + 2.0f, 122.0f, 121.0f, 141.0f, 9.0f, 1.0f);
+
+        // Dark interior
+        g.setColour(juce::Colour(3, 8, 14));
         g.fillRoundedRectangle(
-            x + 5.0f, 125.0f, 115.0f, 135.0f, 8.0f);
+            x + 6.0f, 126.0f, 113.0f, 133.0f, 7.0f);
 
-        const float glow = juce::jmap(
-            juce::jlimit(0.0f, 1.0f, level),
-            0.0f, 1.0f, 0.08f, 0.85f);
+        // Outer warm glow
+        const float glowAlpha = 0.10f + level * 0.55f;
 
-        g.setColour(
-            juce::Colour(255, 145, 45).withAlpha(glow));
+        juce::ColourGradient outerGlow(
+            juce::Colour(255, 105, 25).withAlpha(glowAlpha),
+            x + 62.0f, 190.0f,
+            juce::Colour(255, 105, 25).withAlpha(0.0f),
+            x + 62.0f, 255.0f,
+            true);
 
-        g.fillEllipse(
-            x + 27.0f, 137.0f, 70.0f, 105.0f);
+        g.setGradientFill(outerGlow);
+        g.fillEllipse(x + 12.0f, 132.0f, 101.0f, 122.0f);
 
-        g.setColour(
-            juce::Colour(255, 190, 95).withAlpha(
-                0.35f + glow * 0.65f));
+        // Glass tube body
+        juce::ColourGradient glassGradient(
+            juce::Colour(255, 170, 75).withAlpha(0.10f + level * 0.30f),
+            x + 45.0f, 145.0f,
+            juce::Colour(65, 35, 20).withAlpha(0.75f),
+            x + 95.0f, 240.0f,
+            false);
 
+        g.setGradientFill(glassGradient);
+        g.fillEllipse(x + 27.0f, 137.0f, 71.0f, 105.0f);
+
+        // Inner filament glow
+        const float filamentAlpha = 0.25f + level * 0.75f;
+
+        juce::ColourGradient filamentGlow(
+            juce::Colour(255, 220, 135).withAlpha(filamentAlpha),
+            x + 62.0f, 175.0f,
+            juce::Colour(255, 100, 25).withAlpha(0.05f),
+            x + 62.0f, 225.0f,
+            true);
+
+        g.setGradientFill(filamentGlow);
+        g.fillEllipse(x + 38.0f, 151.0f, 49.0f, 76.0f);
+
+        // Tube outline
+        g.setColour(juce::Colour(220, 155, 75).withAlpha(0.85f));
         g.drawEllipse(
-            x + 27.0f, 137.0f, 70.0f, 105.0f, 2.0f);
+            x + 27.0f, 137.0f, 71.0f, 105.0f, 1.8f);
 
+        // Filament
         g.setColour(
-            juce::Colour(255, 215, 155).withAlpha(
-                0.35f + glow * 0.65f));
+            juce::Colour(255, 225, 165).withAlpha(filamentAlpha));
 
         g.drawLine(
-            x + 62.0f, 150.0f,
-            x + 62.0f, 225.0f, 1.5f);
+            x + 62.0f, 151.0f,
+            x + 62.0f, 228.0f, 2.0f);
+
+        g.drawLine(
+            x + 55.0f, 174.0f,
+            x + 69.0f, 174.0f, 1.2f);
+
+        g.drawLine(
+            x + 55.0f, 205.0f,
+            x + 69.0f, 205.0f, 1.2f);
+
+        // Glass reflection
+        g.setColour(juce::Colours::white.withAlpha(0.16f));
+        g.drawLine(
+            x + 39.0f, 150.0f,
+            x + 34.0f, 175.0f, 2.0f);
+
+        // Tube base
+        g.setColour(juce::Colour(115, 125, 130));
+        g.drawLine(
+            x + 47.0f, 246.0f,
+            x + 77.0f, 246.0f, 2.0f);
     }
 
-    // Glass reflection
-    g.setColour(juce::Colours::white.withAlpha(0.045f));
+    // Glass reflection across display
+    g.setColour(juce::Colours::white.withAlpha(0.035f));
 
     juce::Path reflection;
     reflection.startNewSubPath(40.0f, 110.0f);
@@ -256,6 +359,7 @@ void MixRTubePreAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(juce::Colour(75, 115, 130));
     g.drawLine(30.0f, 325.0f, 870.0f, 325.0f, 1.0f);
 
+    // Footer
     g.setColour(juce::Colour(110, 190, 200));
     g.setFont(11.0f);
     g.drawText(
@@ -294,18 +398,15 @@ void MixRTubePreAudioProcessorEditor::resized()
 
 void MixRTubePreAudioProcessorEditor::timerCallback()
 {
-    // Read actual stereo signal levels from the audio processor.
     const float leftTarget = audioProcessor.leftLevel.load();
     const float rightTarget = audioProcessor.rightLevel.load();
 
-    // Convert RMS signal into a useful visual meter range.
     const float leftVisual = juce::jlimit(
         0.0f, 1.0f, leftTarget * 3.5f);
 
     const float rightVisual = juce::jlimit(
         0.0f, 1.0f, rightTarget * 3.5f);
 
-    // Smooth attack and release for natural movement.
     const float smoothing = 0.35f;
 
     leftDisplayLevel +=
