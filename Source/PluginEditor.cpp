@@ -42,8 +42,7 @@ MixRTubePreAudioProcessorEditor::MixRTubePreAudioProcessorEditor(
     powerButton.setColour(juce::TextButton::buttonColourId, juce::Colour(25, 35, 45));
     powerButton.setColour(juce::TextButton::buttonOnColourId, juce::Colour(255, 190, 35));
     powerButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
-    powerButton.setColour(juce::TextButton::textColourOnId, juce::Colour(25, 25, 20));
-    powerButton.setColour(juce::TextButton::outlineColourId, juce::Colour(130, 155, 165));
+    powerButton.setColour(juce::TextButton::textColourOnId, juce::Colour(25, 25, 20));    
     powerButton.setButtonText("POWER");
     powerButton.setTooltip("Switch audio processing on or off");
     addAndMakeVisible(powerButton);
